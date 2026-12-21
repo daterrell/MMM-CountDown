@@ -10,10 +10,10 @@ Yes, there's another CountDown module, and again I didn't like the style/output,
 ## How?
 ### Manual install
 
-1. Clone this repository in your `modules` folder:
+1. Unzip this patched copy into your `modules` folder (cloning the upstream repository gives you the unpatched version):
   ```bash
   cd ~/MagicMirror/modules # adapt directory if you are using a different one
-  git clone https://github.com/daterrell/MMM-CountDown.git
+  unzip ~/MMM-CountDown-V1.1.zip
   ```
 2. Add the module to your `config/config.js` file.
   ```js
@@ -34,7 +34,13 @@ Yes, there's another CountDown module, and again I didn't like the style/output,
 | `event`          | *Required* Label of event to count down to (displayed above counter)                                                  |
 | `date`           | *Required* Date to count down to (YYYY-MM-DD *or* YYYY-MM-DDTHH:MM:SS)                                                |
 | `daysLabel`      | *Required* What to show for "days" label                                                                              |
-| `toTime`         | *Optional* *false* When counting down to a time, don't show "TODAY!", but instead count down to a specific time       |
+| `toTime` | *Optional* *false* Count down to the specific time in `date`, then hide as soon as it passes instead of showing "TODAY!" (ignored after the event if `allowNegative` is `true`) |
 | `allowNegative`  | *Optional* Show a countUP timer; time/days since a specific date (ex. baby is X days old)                             |
-| `isAnnual`       | *Optional* The configured `date` happens on the same date anually; show automatically within `annualDaysDiff` days    |
+| `isAnnual` | *Optional* The configured `date` happens on the same date annually; show automatically within `annualDaysDiff` days. Any time in `date` is used. Rolls over to next year at midnight after the event |
 | `annualDaysDiff` | *Optional* When `isAnnual` is `true`, show this countdown automatically when `date` is this many days away            |
+
+The day count changes at local midnight, whatever time is in `date`. Use a date with no trailing `Z`, which would mean UTC.
+
+## Version
+
+V1.1, a patched copy of [daterrell/MMM-CountDown](https://github.com/daterrell/MMM-CountDown). See [CHANGELOG.md](CHANGELOG.md).
