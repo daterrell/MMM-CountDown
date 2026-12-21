@@ -1,4 +1,4 @@
-/* MMM-CountDown V1.1 - see CHANGELOG.md */
+/* MMM-CountDown V1.2 - see CHANGELOG.md */
 class TimeDiff {
     static millisPerSecond = 1000;
     static millisPerMinute = TimeDiff.millisPerSecond * 60;

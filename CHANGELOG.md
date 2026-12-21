@@ -1,5 +1,12 @@
 # Changelog
 
+## V1.2 - 2026-12-21
+
+Documentation only. The module's behaviour is unchanged from V1.1.
+
+### Changed
+- The README now installs with `git clone` from this fork instead of from a zip file.
+
 ## V1.1 - 2026-12-21
 
 Based on daterrell/MMM-CountDown commit 829fff4.

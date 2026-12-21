@@ -10,10 +10,10 @@ Yes, there's another CountDown module, and again I didn't like the style/output,
 ## How?
 ### Manual install
 
-1. Unzip this patched copy into your `modules` folder (cloning the upstream repository gives you the unpatched version):
+1. Clone this repository in your `modules` folder. Keep `MMM-CountDown` at the end, as the folder name must match the module name:
   ```bash
   cd ~/MagicMirror/modules # adapt directory if you are using a different one
-  unzip ~/MMM-CountDown-V1.1.zip
+  git clone https://github.com/maccampb/MMM-CountDown-daterrell.git MMM-CountDown
   ```
 2. Add the module to your `config/config.js` file.
   ```js
@@ -43,4 +43,4 @@ The day count changes at local midnight, whatever time is in `date`. Use a date 
 
 ## Version
 
-V1.1, a patched copy of [daterrell/MMM-CountDown](https://github.com/daterrell/MMM-CountDown). See [CHANGELOG.md](CHANGELOG.md).
+V1.2, a patched fork of [daterrell/MMM-CountDown](https://github.com/daterrell/MMM-CountDown). See [CHANGELOG.md](CHANGELOG.md).
