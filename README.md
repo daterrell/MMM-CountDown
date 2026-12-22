@@ -43,4 +43,4 @@ The day count changes at local midnight, whatever time is in `date`. Use a date 
 
 ## Version
 
-V1.2, a patched fork of [daterrell/MMM-CountDown](https://github.com/daterrell/MMM-CountDown). See [CHANGELOG.md](CHANGELOG.md).
+V1.3, a patched fork of [daterrell/MMM-CountDown](https://github.com/daterrell/MMM-CountDown). See [CHANGELOG.md](CHANGELOG.md).

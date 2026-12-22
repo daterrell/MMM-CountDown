@@ -1,6 +1,6 @@
 {
   "name": "MMM-CountDown",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Count down or up to/from a specific event",
   "main": "MMM-CountDown.js",
   "author": "Dave Terrell",

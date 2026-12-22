@@ -1,5 +1,14 @@
 # Changelog
 
+## V1.3 - 2026-12-22
+
+### Fixed
+- On the 25-hour day when the clocks go back, a late-evening event showed "TODAY!" for up to an hour after midnight. The `T-` timer now runs all day, starting at `T-24:xx`.
+- An invalid `date` showed "TODAY!". The module now hides and logs an error.
+
+### Removed
+- Variables that were no longer used (`diffDays`, `relHours`, `millisPerDay`).
+
 ## V1.2 - 2026-12-21
 
 Documentation only. The module's behaviour is unchanged from V1.1.
