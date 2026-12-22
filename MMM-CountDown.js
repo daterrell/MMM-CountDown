@@ -2,14 +2,11 @@ class TimeDiff {
     static millisPerSecond = 1000;
     static millisPerMinute = TimeDiff.millisPerSecond * 60;
     static millisPerHour = TimeDiff.millisPerMinute * 60;
-    static millisPerDay = TimeDiff.millisPerHour * 24;
 
-    diffDays;
     diffHours;
     diffMinutes;
     diffSeconds;
 
-    relHours;
     relMinutes;
     relSeconds;
 
@@ -30,12 +27,10 @@ class TimeDiff {
         let now = moment();
         let timeDiff = Math.abs(this.target.diff(now));
 
-        this.diffDays = Math.floor(timeDiff / TimeDiff.millisPerDay);
         this.diffHours = Math.floor(timeDiff / TimeDiff.millisPerHour);
         this.diffMinutes = Math.floor(timeDiff / TimeDiff.millisPerMinute);
         this.diffSeconds = Math.floor(timeDiff / TimeDiff.millisPerSecond);
 
-        this.relHours = Math.floor((timeDiff % TimeDiff.millisPerDay) / TimeDiff.millisPerHour);
         this.relMinutes = Math.floor((timeDiff % TimeDiff.millisPerHour) / TimeDiff.millisPerMinute);
         this.relSeconds = Math.floor((timeDiff % TimeDiff.millisPerMinute) / TimeDiff.millisPerSecond);
 
@@ -70,8 +65,9 @@ class TemplateData {
     }
 
     updateData() {
-        if (this.timeDiff.diffHours < 24 && !this.timeDiff.isPast) {
-            this.date = `T-${this.pad(this.timeDiff.relHours, 2)}:${this.pad(this.timeDiff.relMinutes, 2)}:${this.pad(this.timeDiff.relSeconds, 2)}`;
+        // calendarDays covers the 25-hour day when the clocks go back
+        if (!this.timeDiff.isPast && (this.timeDiff.diffHours < 24 || this.timeDiff.calendarDays === 0)) {
+            this.date = `T-${this.pad(this.timeDiff.diffHours, 2)}:${this.pad(this.timeDiff.relMinutes, 2)}:${this.pad(this.timeDiff.relSeconds, 2)}`;
             this.label = null;
         } else if (this.timeDiff.calendarDays >= 1) {
             this.date = this.timeDiff.calendarDays;
@@ -130,6 +126,9 @@ Module.register("MMM-CountDown", {
         var updatedDate = this.getUpdatedDate();
 
         this.timeDiff = new TimeDiff(updatedDate);
+        if (!this.timeDiff.target.isValid())
+            Log.error(`${this.name}: invalid date "${this.config.date}"`);
+
         this.templateData = new TemplateData(this.config.event, this.timeDiff, this.config.toTime, this.config.daysLabel);
         this.update();
 
@@ -163,7 +162,8 @@ Module.register("MMM-CountDown", {
     },
 
     shouldHide: function () {
-        return this.shouldNotShowYet() ||
+        return !this.timeDiff.target.isValid() ||
+            this.shouldNotShowYet() ||
             this.isPastEvent() ||
             this.isPastToTimeEvent();
     },
