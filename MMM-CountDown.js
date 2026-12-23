@@ -2,20 +2,23 @@ class TimeDiff {
     static millisPerSecond = 1000;
     static millisPerMinute = TimeDiff.millisPerSecond * 60;
     static millisPerHour = TimeDiff.millisPerMinute * 60;
-    static millisPerDay = TimeDiff.millisPerHour * 24;
 
-    diffDays;
     diffHours;
     diffMinutes;
     diffSeconds;
 
-    relHours;
     relMinutes;
     relSeconds;
+
+    calendarDays;
 
     isPast;
 
     constructor(date) {
+        this.setTarget(date);
+    }
+
+    setTarget(date) {
         this.target = moment(date);
         this.update();
     }
@@ -24,16 +27,18 @@ class TimeDiff {
         let now = moment();
         let timeDiff = Math.abs(this.target.diff(now));
 
-        this.diffDays = Math.floor(timeDiff / TimeDiff.millisPerDay);
         this.diffHours = Math.floor(timeDiff / TimeDiff.millisPerHour);
         this.diffMinutes = Math.floor(timeDiff / TimeDiff.millisPerMinute);
         this.diffSeconds = Math.floor(timeDiff / TimeDiff.millisPerSecond);
 
-        this.relHours = Math.floor((timeDiff % TimeDiff.millisPerDay) / TimeDiff.millisPerHour);
         this.relMinutes = Math.floor((timeDiff % TimeDiff.millisPerHour) / TimeDiff.millisPerMinute);
         this.relSeconds = Math.floor((timeDiff % TimeDiff.millisPerMinute) / TimeDiff.millisPerSecond);
 
         this.isPast = this.target.isBefore(now);
+
+        // Calendar days: rolls over at local midnight, DST-safe
+        this.calendarDays = Math.abs(
+            this.target.clone().startOf('day').diff(now.clone().startOf('day'), 'days'));
     }
 }
 
@@ -60,14 +65,13 @@ class TemplateData {
     }
 
     updateData() {
-        if (this.timeDiff.diffHours < 24 && !this.timeDiff.isPast) {
-            this.date = `T-${this.pad(this.timeDiff.relHours, 2)}:${this.pad(this.timeDiff.relMinutes, 2)}:${this.pad(this.timeDiff.relSeconds, 2)}`;
+        // calendarDays covers the 25-hour day when the clocks go back
+        if (!this.timeDiff.isPast && (this.timeDiff.diffHours < 24 || this.timeDiff.calendarDays === 0)) {
+            this.date = `T-${this.pad(this.timeDiff.diffHours, 2)}:${this.pad(this.timeDiff.relMinutes, 2)}:${this.pad(this.timeDiff.relSeconds, 2)}`;
             this.label = null;
-        } else if (this.timeDiff.diffDays >= 1) {
-            if (!this.timeDiff.isPast)
-                this.date = this.timeDiff.diffDays + 1;
-            else
-                this.date = this.timeDiff.diffDays;
+        } else if (this.timeDiff.calendarDays >= 1) {
+            this.date = this.timeDiff.calendarDays;
+            this.label = this.daysLabel;
         } else {
             this.date = "TODAY!";
             this.label = null;
@@ -122,6 +126,9 @@ Module.register("MMM-CountDown", {
         var updatedDate = this.getUpdatedDate();
 
         this.timeDiff = new TimeDiff(updatedDate);
+        if (!this.timeDiff.target.isValid())
+            Log.error(`${this.name}: invalid date "${this.config.date}"`);
+
         this.templateData = new TemplateData(this.config.event, this.timeDiff, this.config.toTime, this.config.daysLabel);
         this.update();
 
@@ -131,7 +138,8 @@ Module.register("MMM-CountDown", {
             var delay = 100;
 
             if (this.templateData.hidden || this.timeDiff.diffHours > 24) {
-                delay = 60000 - moment().milliseconds() + 50;
+                // Wake just after the next whole minute, so midnight is not missed
+                delay = 60000 - (moment().valueOf() % 60000) + 50;
             } else {
                 delay = 1000 - moment().milliseconds() + 50;
             }
@@ -143,43 +151,51 @@ Module.register("MMM-CountDown", {
     },
 
     update: function () {
+        this.timeDiff.update();
+
+        // Roll an annual event over to next year once its day has passed
+        if (this.config.isAnnual && this.timeDiff.isPast && this.timeDiff.calendarDays >= 1)
+            this.timeDiff.setTarget(this.getUpdatedDate());
+
         this.templateData.hide(this.shouldHide());
         this.updateDom();
     },
 
     shouldHide: function () {
-        return this.shouldNotShowYet() ||
+        return !this.timeDiff.target.isValid() ||
+            this.shouldNotShowYet() ||
             this.isPastEvent() ||
             this.isPastToTimeEvent();
     },
 
     shouldNotShowYet: function () {
         return this.config.isAnnual &&
-            this.timeDiff.diffDays > this.config.annualDaysDiff;
+            this.timeDiff.calendarDays > this.config.annualDaysDiff;
     },
 
     isPastEvent: function () {
         return this.config.allowNegative === false &&
-            this.timeDiff.diffHours >= 24 &&
+            this.timeDiff.calendarDays >= 1 &&
             this.timeDiff.isPast;
     },
 
     isPastToTimeEvent: function () {
-        return this.timeDiff.diffHours >= 24 &&
-            this.config.isToTime;
+        return this.config.toTime &&
+            this.config.allowNegative === false &&
+            this.timeDiff.isPast;
     },
 
     getUpdatedDate() {
         if (!this.config.isAnnual) return this.config.date;
 
-        var date = new moment(this.config.date).year(new moment().year());
-        var now = new moment();
-        var hourDiff = moment.duration(now.diff(date)).asHours();
+        var now = moment();
+        var date = moment(this.config.date).year(now.year());
 
-        if (date.isBefore(now) && hourDiff > 24)
-            date = date.add(1, 'y');
+        // Re-derive from the configured date so Feb 29 survives leap years
+        if (date.isBefore(now, 'day'))
+            date = moment(this.config.date).year(now.year() + 1);
 
-        return date.format('YYYY-MM-DD');
+        return date;
     },
 
     disable: function () {
